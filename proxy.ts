@@ -11,6 +11,10 @@ import type { NextRequest } from "next/server";
 
 const CRON_ROUTES = ["/api/ingest", "/api/publish-scheduled", "/api/sync-content"];
 
+// Routes that check their own secret and must not prompt for the dashboard password.
+// /api/briefs/import: Staff by Kel hands over approved shoot briefs (Bearer BRIEF_IMPORT_SECRET).
+const SELF_AUTH_ROUTES = ["/api/briefs/import"];
+
 function safeEqual(a: string, b: string): boolean {
   if (a.length !== b.length) return false;
   let diff = 0;
@@ -38,6 +42,8 @@ export function proxy(request: NextRequest) {
   if (!password) {
     return new NextResponse("DASHBOARD_PASSWORD is not set", { status: 503 });
   }
+
+  if (SELF_AUTH_ROUTES.includes(request.nextUrl.pathname)) return NextResponse.next();
 
   if (cronSecret && CRON_ROUTES.includes(request.nextUrl.pathname) && auth && safeEqual(auth, `Bearer ${cronSecret}`)) {
     return NextResponse.next();
